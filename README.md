@@ -21,10 +21,11 @@ Before launching the project locally, ensure you have the following software ins
 * [Vagrant](https://www.vagrantup.com/)
 * [Packer](https://www.packer.io/)
 
-You will also need a pair of private SSH keys provided by a team member:
+You will also need a pair of private SSH keys and an Ansible Vault password provided by a team member:
 
 * **Vagrant SSH key** (for Vagrant to access and manage the VMs)
 * **Ansible SSH key** (for Jenkins/Ansible to provision the VMs)
+* **Ansible Vault password** (for decrypting `vault.yaml` files containing secret values)
 
 ## Launching the Project Locally
 
@@ -119,7 +120,15 @@ To launch the virtual machines, you must first build a set of custom Packer imag
    * **Private Key:** Select **Enter directly** and paste the Ansible private key (matching the public key baked into the golden image).
 3. Click **Create**.
 
-### 5. Create and Run the Pipeline Job
+### 5. Add Ansible Vault Password Credential
+1. Navigate to **Manage Jenkins** -> **Credentials** -> **System** -> **Global credentials** and click **Add Credentials**.
+2. Configure the credential with the following details:
+   * **Kind:** Secret text
+   * **ID:** `ansible-vault-password`
+   * **Secret**: Enter the Ansible Vault password
+3. Click **Create**.
+
+### 6. Create and Run the Pipeline Job
 
 1. From the Jenkins dashboard, click **New Item**, enter a job name, select **Pipeline**, and click **OK**.
 2. Scroll to the **Pipeline** section and configure it as follows:
