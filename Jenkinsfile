@@ -46,9 +46,10 @@ def provision(String group) {
       installation: 'ansible',
       playbook: 'site.yaml',
       inventory: 'hosts.ini',
-      limit: group,
       credentialsId: 'ansible-ssh-key',
-      disableHostKeyChecking: true
+      vaultCredentialsId: 'ansible-vault-password',
+      disableHostKeyChecking: true,
+      limit: group
     )
   }
 }

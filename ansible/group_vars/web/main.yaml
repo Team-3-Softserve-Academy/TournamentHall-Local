@@ -1,0 +1,6 @@
+service_port: 443
+consul_client_service_name: "web"
+consul_client_gossip_key: "{{ vault_consul_gossip_key }}"
+
+nginx_listen_port: 8080
+nginx_proxy_pass_port: 5000

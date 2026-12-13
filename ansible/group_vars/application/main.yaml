@@ -1,0 +1,23 @@
+service_port: 5000
+consul_client_service_name: "application"
+consul_client_gossip_key: "{{ vault_consul_gossip_key }}"
+
+application_version: "main"
+application_repository: "https://github.com/Team-3-Softserve-Academy/TournamentHall"
+
+application_user: "nobleman"
+application_name: "tournament_hall"
+application_directory: "/opt/{{ application_name }}"
+
+application_db_host: "database.service.consul"
+application_db_name: "tournament_hall"
+application_db_port: 5432
+application_db_user: "nobleman"
+application_db_password: "{{ vault_apppplication_db_password }}"
+
+application_garage_default_access_key: "{{ vault_garage_default_access_key }}"
+application_garage_default_secret_key: "{{ vault_garage_default_secret_key }}"
+application_garage_default_bucket: "photo-bucket"
+
+application_secret_key: "{{ vault_application_secret_key }}"
+application_jwt_secret_key: "{{ vault_application_jwt_secret_key }}"

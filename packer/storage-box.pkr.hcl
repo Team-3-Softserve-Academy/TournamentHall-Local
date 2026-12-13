@@ -1,17 +1,33 @@
-source "amazon-ebs" "storage-source-image" {
-  source_ami           = "${var.source_ami}"
-  region               = "${var.region}"
-  instance_type        = "${var.instance_type}"
-  ssh_username         = "${var.ssh_username}"
-  ssh_private_key_file = "${var.ssh_private_key_file}"
-  ami_name             = "storage-ami"
+packer {
+  required_plugins {
+    virtualbox = {
+      version = "~> 1"
+      source  = "github.com/hashicorp/virtualbox"
+    }
+    vagrant = {
+      version = "~> 1"
+      source  = "github.com/hashicorp/vagrant"
+    }
+  }
 }
+
+source "virtualbox-ovf" "golden-image" {
+  source_path          = "output-base-image/golden-image.ovf"
+  ssh_username         = "vagrant"
+  ssh_private_key_file = "~/.ssh/tournament-hall-vagrant"
+  ssh_timeout          = "2h"
+  shutdown_command     = "sudo shutdown -P now"
+  headless             = "true"
+}
+
 
 build {
   name = "database-build"
 
-  source "amazon-ebs.storage-source-image" {
-    name = "database"
+  source "virtualbox-ovf.golden-image" {
+    name             = "database"
+    output_directory = "output-database"
+    vm_name          = "database"
   }
 
   # Databaes, git and libraries for ansible
@@ -30,15 +46,11 @@ build {
     ]
   }
 
-  provisioner "file" {
-    source      = ".env"
-    destination = "/tmp/.env"
-  }
-
   # Garage
   provisioner "shell" {
     inline_shebang  = "/bin/bash -e"
     execute_command = "chmod +x {{ .Path }}; {{ .Vars }} echo 'base' | sudo -S {{ .Path }}"
+
     inline = [
       "set -euo pipefail",
       "apt-get update -y",
@@ -46,17 +58,7 @@ build {
       "mkdir -p /etc/garage",
       "curl -Lo /usr/local/bin/garage https://garagehq.deuxfleurs.fr/_releases/v2.5.0/x86_64-unknown-linux-musl/garage",
       "chmod 755 /usr/local/bin/garage",
-      "source /tmp/.env",
-      <<-EOF
-      cat > /etc/garage/.env.garage << ENV_EOF
-      GARAGE_DEFAULT_ACCESS_KEY=$GARAGE_DEFAULT_ACCESS_KEY
-      GARAGE_DEFAULT_SECRET_KEY=$GARAGE_DEFAULT_SECRET_KEY
-      GARAGE_DEFAULT_BUCKET=$GARAGE_DEFAULT_BUCKET
-      ENV_EOF
-      chmod 644 /etc/garage/.env.garage
-      rm -f /tmp/.env
-      EOF
-      ,
+
       <<-EOF
       cat > /etc/garage.toml << TOML_EOF
       metadata_dir = "/var/lib/garage/meta"
@@ -88,8 +90,10 @@ build {
       chmod 644 /etc/garage.toml
       EOF
       ,
-      "mkdir -p /etc/garage",
+
       <<-EOF
+      mkdir -p /etc/garage
+
       cat > /etc/systemd/system/garage.service << 'UNIT_EOF'
       [Unit]
       Description=Garage Data Store
@@ -111,8 +115,9 @@ build {
       UNIT_EOF
       EOF
       ,
+
       "systemctl daemon-reload",
-      "systemctl enable --now garage",
+      "systemctl enable garage",
       "truncate -s 0 /etc/machine-id",
       "rm -f /var/lib/dbus/machine-id",
       "ln -s /etc/machine-id /var/lib/dbus/machine-id"
@@ -146,6 +151,13 @@ build {
       "apt-get update -y",
       "apt-get install -y consul",
     ]
+  }
+
+  post-processors {
+    post-processor "vagrant" {
+      keep_input_artifact = true
+      output              = "boxes/database.box"
+    }
   }
 }
 

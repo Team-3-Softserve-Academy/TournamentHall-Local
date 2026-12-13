@@ -1,9 +1,8 @@
-app_server_count = 2
+APP_SERVER_COUNT = 2
 
 Vagrant.configure("2") do |config|
-
   config.ssh.username = "vagrant"
-  config.ssh.private_key_path = "~/.ssh/vagrant_key"
+  config.ssh.private_key_path = "~/.ssh/tournament-hall-vagrant"
   config.ssh.insert_key = false
 
   config.vm.provider "virtualbox" do |vb|
@@ -18,12 +17,12 @@ Vagrant.configure("2") do |config|
   end
 
   config.vm.define "database" do |database|
-    database.vm.box="database"
+    database.vm.box = "database"
     database.vm.network "private_network", ip: "192.168.56.253"
     database.vm.hostname = "database"
   end
 
-  (1..app_server_count) .each do |n|
+  (1..APP_SERVER_COUNT) .each do |n|
     app_ip = "192.168.56.#{n+2}"
     
     config.vm.define "app-#{n}" do |app|
@@ -34,9 +33,8 @@ Vagrant.configure("2") do |config|
   end
 
   config.vm.define "consul" do |consul|
-    consul.vm.box="consul"
+    consul.vm.box = "consul"
     consul.vm.network "private_network", ip: "192.168.56.254"
     consul.vm.hostname = "consul"
   end
-
 end

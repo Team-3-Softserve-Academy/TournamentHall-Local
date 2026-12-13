@@ -60,6 +60,14 @@
     mode: '0600'
   notify: Restart application
 
+- name: Deploy garage configuration
+  ansible.builtin.template:
+    src: garage.env.j2
+    dest: "{{ application_directory }}/.env.garage"
+    owner: "{{ application_user }}"
+    mode: '0600'
+  notify: Restart application
+
 - name: Wait for database DNS resolution
   ansible.builtin.command:
     cmd: "getent hosts {{ application_db_host }}"
@@ -77,6 +85,14 @@
   changed_when: "'Running upgrade' in application_migration_result.stderr"
   run_once: true
 
+- name: Seed database
+  ansible.builtin.command:
+    cmd: "{{ application_directory }}/venv/bin/python -m database.seed"
+    chdir: "{{ application_directory }}"
+  register: application_seed_result
+  changed_when: application_seed_result.rc == 0
+  run_once: true
+
 - name: Create systemd service
   ansible.builtin.template:
     src: application.service.j2
@@ -85,3 +101,10 @@
   notify:
     - Reload systemd
     - Restart application
+
+- name: Ensure application service is enabled and started
+  ansible.builtin.systemd_service:
+    name: "{{ application_name }}.service"
+    enabled: true
+    state: started
+    daemon_reload: true

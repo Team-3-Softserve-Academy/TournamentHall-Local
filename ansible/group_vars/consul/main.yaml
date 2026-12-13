@@ -1,0 +1,1 @@
+consul_server_gossip_key: "{{ vault_consul_gossip_key }}"
